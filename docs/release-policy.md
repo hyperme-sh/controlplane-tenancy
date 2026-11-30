@@ -1,37 +1,13 @@
 # Release compatibility
 
-Channel publication for this repository is documented in
-[releasing.md](releasing.md). The configured line in `release-policy.json` and
-`.github/workflows/release-admission.yml` is **0.14**, matching package version 0.14.0.
-A patch on that line keeps the accepted API contract. Installing the workflow
-does not publish a release.
+This component's declared release line is **0.14**. Owner CI checks
+the tracked version policy on pull requests, main updates and tag pushes.
+Patch versions advance independently and preserve the accepted package contract.
 
-`release-policy.json` names the component and the version file
-(`pyproject.toml`). The pinned Spanopticon workflow checks that file on pull
-requests. A version change or a `releases/candidate/release.json` submission
-also runs admission. A tag push and a manual release request run admission
-too. A configuration-only result is not a compatibility result.
+Keep any candidate metadata, the qualified artifact and its exported contract
+tied to the owner build. Preserve immutable published artifacts and record
+stable provenance in `releases/accepted`. See [Releasing](releasing.md) for
+this repository's current publication channels.
 
-Before a stable tag:
-
-1. Put an accepted bundle at `releases/accepted/release.json`, with its
-   contract files and immutable artifact references. Set the repository
-   variable `SPANOPTICON_RELEASE_BASELINE_SHA` to that baseline's full
-   40-character commit SHA. The baseline comes from a real qualification run
-   and its provenance. Example digests are not release evidence.
-2. Generate `releases/candidate/release.json` from the release artifacts. The
-   candidate contains this component only, uses line `0.14`, and matches
-   `pyproject.toml` plus the requested tag.
-3. Run admission against the baseline. The patch contract stays unchanged.
-   Replacing the bytes of an artifact already published at the same version
-   is rejected. Check artifact provenance and downstream consumer behavior
-   separately.
-4. The `v*` publisher runs that admission, and the artifact check, for the
-   exact tag before it publishes. The baseline is selected from
-   `SPANOPTICON_RELEASE_BASELINE_SHA`, not from the candidate file. Keep the
-   validation evidence with the run.
-
-A missing baseline stops admission. The workflow does not publish, deploy,
-enable repository Actions, or grant database-dependency access. Manifest
-fields are specified in the
-[Spanopticon release notes](https://github.com/hyperme-sh/spanopticon/blob/main/docs/releases.md).
+Spanopticon consumes published component artifacts in its own [release and
+qualification flow](https://github.com/hyperme-sh/spanopticon/blob/main/docs/releases.md).
