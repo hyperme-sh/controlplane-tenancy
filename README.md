@@ -5,8 +5,8 @@ Hypermesh control plane. It sets the PostgreSQL tenant session variable, writes
 and reads membership rows, and provisions the marketplace tenant. Directory and
 registry calls sit on the same session the caller already opened. The package
 version is **0.14.0**. It requires Python 3.13 and depends on
-[`controlplane-db`](https://github.com/hyperme-sh/controlplane-db) 0.1.0 at
-commit `10700d4ed2525216e475fee4f7fd573a0da9323b` and `sqlalchemy>=2.0.43`.
+[`controlplane-db`](https://github.com/hyperme-sh/controlplane-db) at tag
+`v0.1.0` and `sqlalchemy>=2.0.43`.
 
 ## Why
 

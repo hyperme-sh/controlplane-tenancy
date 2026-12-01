@@ -8,6 +8,17 @@ import sys
 import tomllib
 import zipfile
 
+GIT_PIN = re.compile(
+    r'(controlplane-[a-z]+) @ git\+https://github.com/hyperme-sh/\1\.git@([0-9a-f]{40}|v\d+\.\d+\.\d+)'
+)
+
+
+def parse_locked_git(url):
+    pin, _, commit = url.rpartition('#')
+    if not commit or '?rev=' not in pin:
+        raise ValueError('Unsupported locked git source')
+    return pin.rsplit('?rev=', 1)[1], commit
+
 
 def verify(root):
     root = Path(root)
@@ -18,7 +29,7 @@ def verify(root):
     declared = {}
     for requirement in project['project']['dependencies']:
         if 'git+' in requirement:
-            match = re.fullmatch(r'(controlplane-[a-z]+) @ git\+https://github.com/hyperme-sh/\1\.git@([0-9a-f]{40})', requirement)
+            match = GIT_PIN.fullmatch(requirement)
             if not match or match[1] in declared:
                 raise ValueError('Unsupported or duplicate dependency pin')
             declared[match[1]] = match[2]
@@ -27,12 +38,17 @@ def verify(root):
     wheels = []
     for record in records:
         name = record['distribution']
-        revision = record['dependency_revision']
-        if declared[name] != revision or record['artifact_revision'] != revision:
+        pin = record['dependency_revision']
+        artifact = record['artifact_revision']
+        if declared[name] != pin:
             raise ValueError('Fixture does not match dependency revision')
         entries = [p for p in lock['package'] if p['name'] == name]
-        git = f'https://github.com/hyperme-sh/{name}.git?rev={revision}#{revision}'
-        if len(entries) != 1 or entries[0]['version'] != record['version'] or entries[0]['source'] != {'git': git}:
+        if len(entries) != 1:
+            raise ValueError('Fixture does not match locked dependency')
+        locked_pin, locked_commit = parse_locked_git(entries[0]['source']['git'])
+        if locked_pin != pin or locked_commit != artifact:
+            raise ValueError('Fixture does not match locked dependency')
+        if entries[0]['version'] != record['version']:
             raise ValueError('Fixture does not match locked dependency')
         filename = record['wheel']
         if Path(filename).name != filename or not filename.endswith('.whl'):
