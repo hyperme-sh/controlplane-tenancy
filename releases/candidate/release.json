@@ -8,8 +8,8 @@
       "contract_sha256": "fc5bca4e10d50b80e6a5808d867dcbda1d066bf64b425ecee77254e3c1c99db3",
       "artifact": {
         "kind": "package",
-        "uri": "urn:sha256:b5826b9f5b072b263dd9b4ba41c8bfe8aa06a2a01d936c638370569810d32d0f",
-        "sha256": "b5826b9f5b072b263dd9b4ba41c8bfe8aa06a2a01d936c638370569810d32d0f"
+        "uri": "urn:sha256:adc5b3988877bb4e86bd914d93d80aa898494fb8f7f425f89c8cd8b82a658766",
+        "sha256": "adc5b3988877bb4e86bd914d93d80aa898494fb8f7f425f89c8cd8b82a658766"
       }
     }
   }

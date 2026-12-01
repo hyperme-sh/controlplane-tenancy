@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.13"
 
 [[package]]
@@ -81,7 +81,7 @@ wheels = [
 [[package]]
 name = "controlplane-db"
 version = "0.1.0"
-source = { git = "https://github.com/hyperme-sh/controlplane-db.git?rev=10700d4ed2525216e475fee4f7fd573a0da9323b#10700d4ed2525216e475fee4f7fd573a0da9323b" }
+source = { git = "https://github.com/hyperme-sh/controlplane-db.git?rev=v0.1.0#35d3756651957d3ed5b94ea2b55b299cc3156dac" }
 dependencies = [
     { name = "alembic" },
     { name = "asyncpg" },
@@ -107,7 +107,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "controlplane-db", git = "https://github.com/hyperme-sh/controlplane-db.git?rev=10700d4ed2525216e475fee4f7fd573a0da9323b" },
+    { name = "controlplane-db", git = "https://github.com/hyperme-sh/controlplane-db.git?rev=v0.1.0" },
     { name = "sqlalchemy", specifier = ">=2.0.43" },
 ]
 
