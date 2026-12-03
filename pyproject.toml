@@ -8,7 +8,7 @@ version = "0.14.0"
 requires-python = ">=3.13"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
-dependencies = ["controlplane-db @ git+https://github.com/hyperme-sh/controlplane-db.git@v0.1.0", "sqlalchemy>=2.0.43"]
+dependencies = ["controlplane-db @ git+https://github.com/hyperme-sh/controlplane-db.git@v0.1.0", "sqlalchemy>=2.1.9"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/controlplane_tenancy"]
@@ -22,7 +22,7 @@ allow-direct-references = true
 include = ["LICENSE", "NOTICE", "src", "tests", "scripts", "README.md", "AGENTS.md", "pyproject.toml", "uv.lock"]
 
 [dependency-groups]
-dev = ["pytest>=8.4.0", "pytest-asyncio>=1.2.0"]
+dev = ["pytest>=8.4.0", "pytest-asyncio>=1.5.0"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
