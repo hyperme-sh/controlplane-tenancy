@@ -26,6 +26,7 @@ def prepare(distribution, output):
         dependency = Path(dependency)
         shutil.copyfile(dependency, output / dependency.name)
     shutil.copyfile(ROOT / 'deploy/Dockerfile.runtime', output / 'Dockerfile')
+    shutil.copyfile(ROOT / 'deploy/requirements-uv-bootstrap.txt', output / 'requirements-uv-bootstrap.txt')
     (output / 'requirements.txt').write_text(requirements)
     for name in ('LICENSE', 'NOTICE'):
         shutil.copyfile(ROOT / name, output / name)
