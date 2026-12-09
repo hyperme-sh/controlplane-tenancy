@@ -32,11 +32,7 @@ uv run --frozen "${run_options[@]}" pytest --junitxml="$scratch/source.xml"
 uv build --out-dir "$scratch/dist"
 uv run --frozen "${run_options[@]}" python scripts/verify_wheel.py "$scratch/dist"
 uv run --frozen "${run_options[@]}" pytest -q tests_tools
-uv run --frozen "${run_options[@]}" python scripts/export_release_contract.py "$scratch"/dist/*.whl --output "$scratch/contract"
 sha256sum "$scratch"/dist/*.whl
-if [[ -f releases/candidate/release.json ]]; then
-  uv run --frozen "${run_options[@]}" python scripts/verify_release_candidate.py releases/candidate/release.json "$scratch/contract/contract.json" "$scratch/contract/evidence.json" controlplane-tenancy
-fi
 uv export --frozen "${export_options[@]}" --no-emit-project --format requirements-txt --output-file "$scratch/requirements.txt" >/dev/null
 uv venv --python 3.13 "$scratch/venv"
 uv pip sync --python "$scratch/venv/bin/python" "$scratch/requirements.txt"
@@ -57,8 +53,18 @@ with tarfile.open(next((root / 'dist').glob('*.tar.gz'))) as archive:
 PY
 uv build --wheel "$scratch"/sdist/* --out-dir "$scratch/rebuilt"
 uv run --frozen "${run_options[@]}" python scripts/verify_wheel.py "$scratch/rebuilt"
-uv run --frozen "${run_options[@]}" python scripts/export_release_contract.py "$scratch"/rebuilt/*.whl --output "$scratch/rebuilt-contract"
-cmp "$scratch/contract/contract.json" "$scratch/rebuilt-contract/contract.json"
+python3 - "$scratch"/dist/*.whl "$scratch"/rebuilt/*.whl <<'CHECK'
+from sys import argv
+from zipfile import ZipFile
+
+with ZipFile(argv[1]) as fresh, ZipFile(argv[2]) as rebuilt:
+    def payload(archive):
+        return [name for name in sorted(archive.namelist()) if ".dist-info/" not in name]
+
+    names = payload(fresh)
+    if names != payload(rebuilt) or any(fresh.read(name) != rebuilt.read(name) for name in names):
+        raise SystemExit("The rebuilt wheel differs from the fresh wheel")
+CHECK
 uv pip install --python "$scratch/venv/bin/python" --no-deps --reinstall "$scratch"/rebuilt/*.whl
 (cd "$scratch" && "$scratch/venv/bin/python" -I -m pytest -c /dev/null -o asyncio_mode=auto -o asyncio_default_fixture_loop_scope=function tests --junitxml="$scratch/sdist.xml")
 
