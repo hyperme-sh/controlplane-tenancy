@@ -6,7 +6,7 @@ RUN pip install --no-cache-dir --only-binary :all: --require-hashes -r requireme
 COPY requirements.txt ./
 RUN uv venv /opt/tenancy && uv pip sync --python /opt/tenancy/bin/python --no-build --require-hashes requirements.txt
 COPY *.whl ./
-RUN uv pip install --python /opt/tenancy/bin/python --no-deps ./*.whl && uv pip check --python /opt/tenancy/bin/python
+RUN uv pip install --python /opt/tenancy/bin/python --no-deps --no-build ./*.whl && uv pip check --python /opt/tenancy/bin/python
 COPY licenses/ ./licenses/
 COPY prepare_notices.py ./
 RUN /opt/tenancy/bin/python -I prepare_notices.py /opt/notices licenses
