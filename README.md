@@ -271,7 +271,7 @@ script.
 
 This tree's Python package version is **0.14.0**. Automatic package
 prereleases are not published. The GitHub release `v0.24.0` is an earlier
-package. Tags and channels are documented in [docs/releasing.md](docs/releasing.md).
+package. Container tags are documented in [docs/releasing.md](docs/releasing.md).
 
 ## License
 
@@ -302,12 +302,13 @@ reports are internal validation only; normal CI retains no Actions uploads or
 release output. The exact DB source revision is a build input, not a running
 service pin.
 
-Distribution preparation follows FyberLabs/infra#993: GHCR containers and moving
-TEST channels, with integration/e2e in nightly CI. This library has no standalone
-service entrypoint. Owner/dependency notices, history checks and GHCR consumer
-image preparation run in CI. Retained GHCR images are inspected, and qualified main builds publish to the
-moving `runtime:test` channel. No source archives are bundled for
-redistribution; no visibility, history or version changes are introduced.
+Distribution preparation follows FyberLabs/infra#993: GHCR containers tagged
+`latest` and immutable `sha-<revision>`, with integration/e2e in nightly CI.
+This library has no standalone service entrypoint. Owner/dependency notices,
+history checks and GHCR consumer image preparation run in CI. Retained GHCR images
+are inspected, and qualified main builds publish those tags when the commit is
+still the `main` tip. No source archives are bundled for redistribution; no
+visibility, history or version changes are introduced.
 
 The [publication record](docs/publication/README.md) describes the owner and
 dependency notices, reachable-history checks and prepared GHCR consumer image.
@@ -316,6 +317,6 @@ dependency notices, reachable-history checks and prepared GHCR consumer image.
 
 CI qualifies the current build. Historical registry image reviews have been retired.
 
-Container builds and CI select images by version or channel tag. CI checks
+Container builds and CI select images by `latest` or immutable `sha-<revision>` tags. CI checks
 Dockerfiles, Compose files, and workflow image declarations for digest selectors.
 A resolved digest may be recorded as provenance.

@@ -59,6 +59,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          set +e
           current=$(python3 - <<'PYTHON'
           import json, os, urllib.request
           class NoRedirects(urllib.request.HTTPRedirectHandler):
@@ -70,8 +71,10 @@ jobs:
               print(json.load(response)['object']['sha'])
           PYTHON
           )
-          if [[ "$current" != "$GITHUB_SHA" ]]; then
-            echo 'Newer main exists; skip stale TEST publication'
+          lookup_status=$?
+          set -e
+          if [[ "$lookup_status" -ne 0 || "$current" != "$GITHUB_SHA" ]]; then
+            echo 'Newer main exists or main tip lookup failed; skip stale publication'
             exit 0
           fi
           export DOCKER_CONFIG="$RELEASE_ARTIFACT_DIR/docker-auth"
@@ -80,7 +83,7 @@ jobs:
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           unset GHCR_TOKEN
           image_id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["image_id"])' "$RELEASE_ARTIFACT_DIR/image.json")
-          python3 scripts/publish_container.py --revision "$GITHUB_SHA" --image-id "$image_id" --channel test --publish
+          python3 scripts/publish_container.py --revision "$GITHUB_SHA" --image-id "$image_id" --publish
       - name: Remove qualified local image
         if: always()
         run: |
