@@ -11,9 +11,11 @@ public registry dependencies. Neither source checkouts nor third-party source
 archives enter the context. Installed dependency license texts are retained and
 indexed by version and hash; missing texts fail preparation. Every layer is
 scanned and the installed owner runtime and legal bytes are verified offline.
-Successful main CI publishes the qualified image to the moving `runtime:test`
-channel and pulls it back to verify identity. Serialized publication skips stale
-main revisions. The library image is not a standalone server.
+Successful main CI publishes the qualified image as immutable `runtime:sha-<revision>`
+and moving `runtime:latest` when the workflow commit is still the `main` tip, then
+pulls each tag back to verify identity. Reruns reuse an existing `sha-*` tag when
+the registry already holds the same bytes. Serialized publication skips stale main
+revisions. The library image is not a standalone server.
 
 History review inventories reachable origin branches, tags and HEAD, including
 bounded archive members, without executing old code or rewriting refs. Hidden
@@ -24,8 +26,9 @@ exact bytes and scanner coordinates.
 Retained GHCR tags and untagged versions are inventoried and every Linux amd64
 layer is reviewed without executing old images. Initial unavailable access is
 reported explicitly; post-publication inventory and scans must succeed.
-Deleted images and other registries are outside this review. TEST stays on moving
-channels; integration/e2e stays nightly. No Actions uploads or visibility changes.
+Deleted images and other registries are outside this review. Consumers select
+`latest` or an immutable `sha-<revision>` tag; integration/e2e stays nightly.
+No Actions uploads or visibility changes.
 
 The retained-content ledger in `.github/workflows/historical-content-review.json`
 binds all 392 flagged archived DB members to blob/member hashes, classifications

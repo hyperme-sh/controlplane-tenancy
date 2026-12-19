@@ -5,39 +5,56 @@ import re
 import subprocess
 
 REGISTRY_IMAGE = 'ghcr.io/hyperme-sh/controlplane-tenancy/runtime'
+IMMUTABLE_TAG = re.compile(r'^sha-[0-9a-f]{40}$')
 
 
-def publication_plan(revision, image_id, channel, version=None):
+def publication_plan(revision, image_id):
     if not re.fullmatch(r'[0-9a-f]{40}', revision):
         raise ValueError('Expected full qualified source revision')
     if not re.fullmatch(r'sha256:[0-9a-f]{64}', image_id):
         raise ValueError('Expected qualified local image ID')
-    if channel == 'test' and version is None:
-        tags = ['test']
-    else:
-        raise ValueError('Only the moving test channel is authorized')
+    tags = [f'sha-{revision}', 'latest']
     return {'image_id': image_id, 'revision': revision,
             'targets': [REGISTRY_IMAGE + ':' + tag for tag in tags]}
 
 
-def publish(plan, run=subprocess.run):
+def inspect_local(plan, run):
     result = run(['docker', 'image', 'inspect', plan['image_id']],
                  check=True, capture_output=True, text=True)
     inspected, = json.loads(result.stdout)
     if (inspected['Id'] != plan['image_id'] or
             inspected['Config'].get('Labels', {}).get('org.opencontainers.image.revision') != plan['revision']):
         raise ValueError('Qualified image identity or revision changed')
+    return inspected
+
+
+def remote_matches(plan, target, run):
+    run(['docker', 'pull', target], check=True)
+    remote = run(['docker', 'image', 'inspect', target],
+                 check=True, capture_output=True, text=True)
+    published, = json.loads(remote.stdout)
+    if published['Id'] != plan['image_id']:
+        raise ValueError('Published tag differs from qualified image')
+    return published
+
+
+def publish(plan, run=subprocess.run):
+    inspect_local(plan, run)
     for target in plan['targets']:
+        tag = target.rsplit(':', 1)[-1]
         try:
+            if IMMUTABLE_TAG.fullmatch(tag):
+                present = run(['docker', 'manifest', 'inspect', target],
+                              capture_output=True, text=True)
+                if present.returncode == 0:
+                    published = remote_matches(plan, target, run)
+                    print(json.dumps({'reused': target, 'image_id': published['Id'],
+                                      'registry_digests': published.get('RepoDigests', []),
+                                      'revision': plan['revision']}))
+                    continue
             run(['docker', 'tag', plan['image_id'], target], check=True)
             run(['docker', 'push', target], check=True)
-            # Fetch the registry tag without running it, then compare qualified bytes.
-            run(['docker', 'pull', target], check=True)
-            remote = run(['docker', 'image', 'inspect', target],
-                         check=True, capture_output=True, text=True)
-            published, = json.loads(remote.stdout)
-            if published['Id'] != plan['image_id']:
-                raise ValueError('Published tag differs from qualified image')
+            published = remote_matches(plan, target, run)
             print(json.dumps({'published': target, 'image_id': published['Id'],
                               'registry_digests': published.get('RepoDigests', []),
                               'revision': plan['revision']}))
@@ -49,11 +66,9 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--revision', required=True)
     parser.add_argument('--image-id', required=True)
-    parser.add_argument('--channel', choices=['test'], required=True)
-    parser.add_argument('--version')
     parser.add_argument('--publish', action='store_true')
     args = parser.parse_args()
-    plan = publication_plan(args.revision, args.image_id, args.channel, args.version)
+    plan = publication_plan(args.revision, args.image_id)
     print(json.dumps(plan, indent=2))
     if args.publish:
         publish(plan)
