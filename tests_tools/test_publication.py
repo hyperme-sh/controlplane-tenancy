@@ -38,7 +38,7 @@ def test_publish_checks_identity_and_cleans_local_tag(change):
             return SimpleNamespace(stdout=json.dumps([{'Id': IMAGE if change != 'id' and not (change == 'remote' and args[-1] != IMAGE) else 'wrong',
                 'Config': {'Labels': {'org.opencontainers.image.revision': REVISION if change != 'revision' else 'wrong'}}}]))
         if args[1:3] == ['manifest', 'inspect']:
-            return SimpleNamespace(returncode=1)
+            return SimpleNamespace(returncode=1, stderr='manifest unknown', stdout='')
         if args[1] == 'push' and change == 'push':
             raise RuntimeError('push refused')
         return SimpleNamespace(returncode=0, stdout='{}')
@@ -54,6 +54,29 @@ def test_publish_checks_identity_and_cleans_local_tag(change):
         tag_calls = [args for args in calls if len(args) > 1 and args[1] == 'tag']
         assert tag_calls[0] == ['docker', 'tag', IMAGE, SHA_TARGET]
         assert calls[-1] == ['docker', 'image', 'rm', LATEST_TARGET]
+
+
+@pytest.mark.parametrize('stderr', [
+    'unauthorized: access denied',
+    'Error response from daemon: Get "https://ghcr.io/v2/...": net/http: timeout awaiting response headers',
+    '500 Internal Server Error',
+])
+def test_publish_aborts_on_transient_immutable_tag_lookup(stderr):
+    calls = []
+    def run(args, **kwargs):
+        calls.append(args)
+        if args[1:3] == ['image', 'inspect']:
+            return SimpleNamespace(stdout=json.dumps([{'Id': IMAGE,
+                'Config': {'Labels': {'org.opencontainers.image.revision': REVISION}}}]))
+        if args[1:3] == ['manifest', 'inspect']:
+            return SimpleNamespace(returncode=1, stderr=stderr, stdout='')
+        if args[1:3] == ['image', 'rm']:
+            return SimpleNamespace(returncode=0)
+        raise AssertionError(f'unexpected invocation: {args}')
+    plan = publication.publication_plan(REVISION, IMAGE)
+    with pytest.raises(RuntimeError, match='refusing to publish'):
+        publication.publish(plan, run)
+    assert not any(len(args) > 1 and args[1] == 'push' for args in calls)
 
 
 def test_publish_reuses_existing_immutable_sha_tag():

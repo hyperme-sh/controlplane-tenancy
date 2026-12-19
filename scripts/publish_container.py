@@ -6,6 +6,23 @@ import subprocess
 
 REGISTRY_IMAGE = 'ghcr.io/hyperme-sh/controlplane-tenancy/runtime'
 IMMUTABLE_TAG = re.compile(r'^sha-[0-9a-f]{40}$')
+MANIFEST_ABSENT = re.compile(
+    r'manifest unknown|no such manifest|not found',
+    re.IGNORECASE,
+)
+
+
+def immutable_tag_absent(manifest_result):
+    """Treat only explicit not-found registry responses as absence; fail closed otherwise."""
+    if manifest_result.returncode == 0:
+        return False
+    output = f'{manifest_result.stderr or ""}\n{manifest_result.stdout or ""}'
+    if MANIFEST_ABSENT.search(output):
+        return True
+    detail = (manifest_result.stderr or manifest_result.stdout or '').strip()
+    if not detail:
+        detail = f'exit status {manifest_result.returncode}'
+    raise RuntimeError('Immutable tag lookup failed; refusing to publish: ' + detail)
 
 
 def publication_plan(revision, image_id):
@@ -46,7 +63,7 @@ def publish(plan, run=subprocess.run):
             if IMMUTABLE_TAG.fullmatch(tag):
                 present = run(['docker', 'manifest', 'inspect', target],
                               capture_output=True, text=True)
-                if present.returncode == 0:
+                if not immutable_tag_absent(present):
                     published = remote_matches(plan, target, run)
                     print(json.dumps({'reused': target, 'image_id': published['Id'],
                                       'registry_digests': published.get('RepoDigests', []),
